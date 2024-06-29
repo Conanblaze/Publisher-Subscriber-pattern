@@ -1,0 +1,181 @@
+Implementation with EventAggregator
+
+EventAggregator: by the name one can easily say it aggregates events. An Publisher/Subscriber EventAggregator 
+woks as a HUB whose task is to aggregate all the published messages and send the message to the interested subscribers.
+
+As you can see in the preceding image, an EventAggregator comes as a HUB between a publisher and a subscriber. 
+It works like this:
+A.  Publisher publishes a message.
+B.  EventAggregator receives a message sent by publishers.
+C.  EventAggregator gets a list of all subscriber interested messages.
+D.  EventAgregator sends the messages to the interested subscriber.
+
+EventAggregator Implementation
+SubScription: It is a class to create subscription tokens. When a Subscriber subscribes to interested message types 
+via EventAggregator the EventAggregator returns a subscription token that is further used by the subscriber to 
+keep track of its subscriptions.
+
+//Does used by EventAggregator to reserve subscription  
+public class Subscription<Tmessage> : IDisposable  
+{  
+    public Action<Tmessage> Action { get; private set; }  
+    private readonly EventAggregator EventAggregator;  
+    private bool isDisposed;  
+    public Subscription(Action<Tmessage> action, EventAggregator eventAggregator)  
+    {  
+        Action = action;  
+        EventAggregator = eventAggregator;  
+    }  
+   
+    ~Subscription()  
+    {  
+        if (!isDisposed)  
+            Dispose();  
+    }  
+   
+    public void Dispose()  
+    {  
+        EventAggregator.UnSbscribe(this);  
+        isDisposed = true;  
+    }  
+}  
+EventAggregator
+public class EventAggregator  
+{  
+    private Dictionary<Type, IList> subscriber;  
+   
+    public EventAggregator()  
+    {  
+        subscriber = new Dictionary<Type, IList>();  
+    }  
+   
+    public void Publish<TMessageType>(TMessageType message)  
+    {  
+        Type t = typeof(TMessageType);  
+        IList actionlst;  
+        if (subscriber.ContainsKey(t))  
+        {  
+            actionlst = new List<Subscription<TMessageType>>(subscriber[t].Cast<Subscription<TMessageType>>());  
+   
+            foreach (Subscription<TMessageType> a in actionlst)  
+            {  
+                a.Action(message);  
+            }  
+        }  
+    }  
+   
+    public Subscription<TMessageType> Subscribe<TMessageType>(Action<TMessageType> action)  
+    {  
+        Type t = typeof(TMessageType);  
+        IList actionlst;  
+        var actiondetail = new Subscription<TMessageType>(action,this);  
+   
+        if (!subscriber.TryGetValue(t, out actionlst))  
+        {  
+            actionlst = new List<Subscription<TMessageType>>();  
+            actionlst.Add(actiondetail);  
+            subscriber.Add(t, actionlst);  
+        }  
+        else  
+        {  
+            actionlst.Add(actiondetail);  
+        }  
+   
+        return actiondetail;  
+    }  
+   
+    public void UnSbscribe<TMessageType>(Subscription<TMessageType> subscription)  
+    {  
+        Type t = typeof(TMessageType);  
+        if (subscriber.ContainsKey(t))  
+        {  
+            subscriber[t].Remove(subscription);  
+        }  
+    }  
+   
+}  
+In the preceding code  
+Dictionary<Type, IList> subscriber: is a dictionary in which Type is the type of message and IList is a list of actions.
+So it holds a list of actions mapped to specific Message Types.
+
+public void Publish<TMessageType>(TMessageType message): is a method to publish messages. As in the code, 
+this method receives messages as input then filters out a list of all subscribers by message type 
+and publishes messages to the subscriber.
+
+public Subscription<TMessageType> Subscribe<TMessageType>(Action<TMessageType> action): is a method for subsribing 
+to interested message types. As in the code this method recevies an Action delegate as input.
+It maps an Action to a specific MessageType, in other words it creates an entry for message type 
+if not present in the dictionary and maps a Subscription object (that waps an Action) to a message entry.
+
+public void UnSbscribe<TMessageType>(Subscription<TMessageType> subscription): is a method for unsubscribing
+from a specific message type. It receives a Subscription object as input and removes an object from the dictionary.
+
+How To Use
+static void Main(string[] args)  
+{  
+    EventAggregator eve = new EventAggregator();  
+    Publisher pub = new Publisher(eve);  
+    Subscriber sub = new Subscriber(eve);  
+  
+    pub.PublishMessage();  
+  
+    Console.ReadLine();  
+  
+}  
+The preceding code shows, first create an instance of EventAggregator that passes as an argument to a publisher 
+and subscriber, then the publisher publishes message.
+
+Publisher: Code of Publisher class that shows how a publisher publishes a message using EventAggregator.
+public class Publisher  
+{  
+    EventAggregator EventAggregator;  
+    public Publisher(EventAggregator eventAggregator)  
+    {  
+        EventAggregator = eventAggregator;  
+    }  
+  
+    public void PublishMessage()  
+    {  
+        EventAggregator.Publish(new Mymessage());  
+        EventAggregator.Publish(10);  
+    }  
+}  
+Subscriber: Code of the Subscriber class that shows a subscriber subscribing to messages that it is interested 
+in using EventAggregator.
+
+public class Subscriber  
+{  
+    Subscription<Mymessage> myMessageToken;  
+    Subscription<int> intToken;  
+    EventAggregator eventAggregator;  
+   
+    public Subscriber(EventAggregator eve)  
+    {  
+        eventAggregator = eve;  
+        eve.Subscribe<Mymessage>(this.Test);  
+        eve.Subscribe<int>(this.IntTest);  
+    }  
+   
+    private void IntTest(int obj)  
+    {  
+        Console.WriteLine(obj);  
+        eventAggregator.UnSbscribe(intToken);  
+    }  
+   
+    private void Test(Mymessage test)  
+    {  
+        Console.WriteLine(test.ToString());  
+        eventAggregator.UnSbscribe(myMessageToken);  
+    }  
+}  
+Output
+
+console
+
+Note:
+In practical scenarios, in other words in an actual application, one must create an EventAggregator at the application
+start point, in other words at the entrypoint of the app and pass an instance of a publisher and subscriber.
+
+For example in a Windows application create an EventAggregator in the Main() Method as in the preceding example code
+then in a Web Application create a publisher in the Appication_Start method of Global.asax or use Dependency Injection 
+to register your publisher and use a container to create when needed.

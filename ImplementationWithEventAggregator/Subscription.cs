@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Publisher_Subscriber_pattern
+﻿namespace Publisher_Subscriber_pattern.ImplementationWithEventAggregator
 {
     //Does used by EventAggregator to reserve subscription  
     public class Subscription<Tmessage> : IDisposable

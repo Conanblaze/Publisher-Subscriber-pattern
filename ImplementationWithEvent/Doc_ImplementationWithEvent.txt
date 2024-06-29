@@ -1,0 +1,122 @@
+﻿One way to do the Publisher/Subscriber pattern in an application is to use events and delegated, 
+in other words using a framework. The following is a detailed description of a publisher/subscriber 
+implementation message. The following is a class that represents a message that is published by a Publisher 
+and is captured by an interested Subscriber.
+
+public class MessageArgument<T> : EventArgs  
+{  
+    public T Message { get;  set; }  
+    public MessageArgument(T message)  
+    {  
+        Message = message;  
+    }  
+}  
+
+In technical terms a MessageArgument is a generic class so an instance of this class can be of any type 
+that is represented by a T template type.
+
+Publisher: As already described above in the definition, a Publisher is responsible for publishing messages 
+of various types.
+
+public interface IPublisher<T>  
+{  
+    event EventHandler<MessageArgument<T>> DataPublisher;  
+    void OnDataPublisher(MessageArgument<T> args);  
+    void PublishData(T data);  
+}  
+   
+public class Publisher<T> : IPublisher<T>  
+{  
+    //Defined datapublisher event  
+    public event EventHandler<MessageArgument<T>> DataPublisher;  
+   
+    public void OnDataPublisher(MessageArgument<T> args)  
+    {  
+        var handler = DataPublisher;  
+        if (handler != null)  
+            handler(this, args);  
+    }  
+   
+   
+    public void PublishData(T data)  
+    {  
+        MessageArgument<T> message = (MessageArgument<T>)Activator.CreateInstance(typeof(MessageArgument<T>), new object[] { data });  
+        OnDataPublisher(message);  
+    }  
+}  
+Technically Publisher is a generic class that inherits the IPublisher interface. 
+Since Publisher is a generic class an instance of it can be of any type represented by a T template type.
+A Publisher instance is created of a selected type and publishes that type of message only.
+To publish a different type of message a different type of Publisher instance must be created. 
+To understand better read the following about how to use a publisher in client class code.
+
+The Publisher class provides the event DataPublisher that a subscriber attaches to listen for messages.
+
+PublishData is a publisher class method that publishes data to Subscribers.
+
+Subsriber: Subscriber captures messages of the type it is interested in.
+
+public class Subscriber<T>  
+{  
+    public IPublisher<T> Publisher { get; private set; }  
+    public Subscriber(IPublisher<T> publisher)  
+    {  
+        Publisher = publisher;  
+    }  
+}  
+Technically a Subscriber is a generic class that allows creation of multiple instances of a subscriber 
+and each subscriber subscribes to the messages it is interested in using a publisher.
+
+A Subscriber passes an instance of a specific type of publisher to capture messages published by that Publisher.
+
+How it works
+public class Client  
+{  
+    private readonly IPublisher<int> IntPublisher;  
+    private readonly Subscriber<int> IntSublisher1;  
+    private readonly Subscriber<int> IntSublisher2;  
+   
+    public Client()  
+    {  
+        IntPublisher = new Publisher<int>();//create publisher of type integer  
+   
+        IntSublisher1 = new Subscriber<int>(IntPublisher);//subscriber 1 subscribe to integer publisher  
+        IntSublisher1.Publisher.DataPublisher += publisher_DataPublisher1;//event method to listen publish data  
+   
+        IntSublisher2 = new Subscriber<int>(IntPublisher);//subscriber 2 subscribe to interger publisher  
+        IntSublisher2.Publisher.DataPublisher += publisher_DataPublisher2;//event method to listen publish data  
+   
+        IntPublisher.PublishData(10); // publisher publish message  
+    }  
+   
+    void publisher_DataPublisher1(object sender, MessageArgument<int> e)  
+    {  
+        Console.WriteLine("Subscriber 1 : " + e.Message);  
+    }  
+   
+    void publisher_DataPublisher2(object sender, MessageArgument<int> e)  
+    {  
+        Console.WriteLine("Subscriber 2 : " + e.Message);  
+    }  
+}  
+As you can see in the preceding code, Client is a class that creates a publisher and subscriber.
+The Client class creates a Publisher of integer type (in practice you can create any time of publisher)
+and creates two Subscriber classes that subscribe to the publisher message by attaching a DataPublisher event 
+that is provided by the Publisher class.
+
+So when you create an instance of the Client class you will receive the following output:
+
+output
+
+So as per the output the Publisher of integer type publishes the message "10" and two Subscribers 
+subscribing to the publisher capture and display the message to output.
+
+In a practical scenario, in other words in an actual application, one must create all the publishers 
+during the application start, in other words at the entrypoint of the app and pass the instances of 
+publishers when creating subscribers.
+
+For example in a Windows application create a publisher in the Main() method and in a Web Application 
+create a publisher in the Appication_Start method of Global.asax use Dependency Injection to register 
+your publisher and use a container to create it when needed.
+
+Once you have created them you can pass the publisher in the subscriber as done in the preceding client class code.

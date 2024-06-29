@@ -1,23 +1,18 @@
-﻿using Publisher_Subscriber_pattern;
+﻿using Publisher_Subscriber_pattern.ImplementationWithEvent;
+using Publisher_Subscriber_pattern.ImplementationWithEventAggregator;
 
 internal class Program
 {
     private static void Main(string[] args)
     {
         //Implementation with Event
-
-        //Console.WriteLine("Hello, World!");
-        //Client c = new Client();
-        //Console.WriteLine();
+        Console.WriteLine("ImplementationWithEvent");
+        ImplementationWithEvent implementationWithEvent = new ImplementationWithEvent();
 
 
         //Implementation with EventAggregator
-
-        EventAggregator eve = new EventAggregator();
-        Publisher pub = new Publisher(eve);
-        Subscriber sub = new Subscriber(eve);
-
-        pub.PublishMessage();
+        Console.WriteLine("\nImplementationWithEventAggregator");
+        ImplementationWithEventAggregator implementationWithEventAggregator = new ImplementationWithEventAggregator();
 
         Console.ReadLine();
     }

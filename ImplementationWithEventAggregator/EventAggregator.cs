@@ -1,11 +1,6 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections;
 
-namespace Publisher_Subscriber_pattern
+namespace Publisher_Subscriber_pattern.ImplementationWithEventAggregator
 {
     public class EventAggregator
     {
@@ -47,7 +42,6 @@ namespace Publisher_Subscriber_pattern
             {
                 actionlst.Add(actiondetail);
             }
-
             return actiondetail;
         }
 
@@ -56,9 +50,8 @@ namespace Publisher_Subscriber_pattern
             Type t = typeof(TMessageType);
             if (subscriber.ContainsKey(t))
             {
-                subscriber[t].Remove(subscription);
+                subscriber.Remove(t);
             }
         }
-
     }
 }
